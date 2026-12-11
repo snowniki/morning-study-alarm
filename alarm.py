@@ -2,8 +2,10 @@
 朝勉アラーム
 朝イチの勉強を終えるまで止まらない音楽アラーム
 """
+import ctypes
 import datetime
 import os
+import sys
 import time
 
 import pygame
@@ -13,6 +15,20 @@ ALARM_TIME = "07:00"      # 鳴らす時刻（24時間表記）
 MUSIC_FILE = "music.mp3"  # 流す音楽ファイル（このファイルと同じフォルダに置く）
 TEST_MODE = True          # True: 時刻を待たずに10秒後に鳴らす
 SILENT_MODE = True        # True: 音を出さず、画面の表示だけで動作確認する
+
+
+def prevent_sleep():
+    """このプログラムが動いている間、Windowsが自動でスリープしないようにする。
+    プログラムが終了すると、自動で元の設定に戻る。"""
+    if sys.platform != "win32":
+        return
+    ES_CONTINUOUS = 0x80000000
+    ES_SYSTEM_REQUIRED = 0x00000001
+    result = ctypes.windll.kernel32.SetThreadExecutionState(
+        ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    )
+    if result == 0:
+        print("※スリープ防止の設定に失敗しました。PCの電源設定を確認してください。")
 
 
 def next_alarm_datetime(alarm_time):
@@ -59,6 +75,8 @@ def main():
     if not SILENT_MODE and not os.path.exists(MUSIC_FILE):
         print(f"音楽ファイル {MUSIC_FILE} が見つかりません。同じフォルダに置いてください。")
         return
+
+    prevent_sleep()
 
     if TEST_MODE:
         alarm = datetime.datetime.now() + datetime.timedelta(seconds=10)
